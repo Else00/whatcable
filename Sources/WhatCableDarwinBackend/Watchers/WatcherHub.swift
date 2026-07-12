@@ -51,7 +51,9 @@ public final class WatcherHub {
     /// Derived: a UI surface is visible when at least one surface is on screen.
     private var isUIVisible: Bool { !visibleSurfaces.isEmpty }
 
-    private init() {}
+    public init() {}
+
+    public var isRunning: Bool { isStarted }
 
     public func start() {
         guard !isStarted else { return }
@@ -86,6 +88,27 @@ public final class WatcherHub {
         setupBurstTriggers()
     }
 
+    public func stop() {
+        guard isStarted else { return }
+        isStarted = false
+        pollTask?.cancel()
+        pollTask = nil
+        burstTask?.cancel()
+        burstTask = nil
+        cancellables.removeAll()
+        visibleSurfaces.removeAll()
+        powerWatcher.synthesisContext = nil
+
+        portWatcher.stop()
+        deviceWatcher.stop()
+        powerWatcher.stop()
+        pdWatcher.stop()
+        tbWatcher.stop()
+        usb3Watcher.stop()
+        trmWatcher.stop()
+        displayWatcher.stop()
+    }
+
     /// Tell the hub whether a UI surface is on screen. The app calls this when
     /// the popover opens/closes (menu-bar mode) or the window's visibility
     /// changes (window mode). Becoming visible refreshes once immediately so the
@@ -116,6 +139,7 @@ public final class WatcherHub {
     }
 
     public func refreshAll() {
+        guard isStarted else { return }
         portWatcher.refresh()
         // pdWatcher before powerWatcher: PowerSourceSynthesis's partner-kind
         // attribution rung (issue #401) needs this tick's identities, not
