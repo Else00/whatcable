@@ -137,6 +137,28 @@ public struct PortHealthCounters: Codable, Sendable, Equatable {
     }
 }
 
+/// Counter fields that were present in the source registry payload.
+///
+/// `PortHealthCounters` intentionally keeps its non-optional scalar API for
+/// existing consumers. This companion set lets integrations distinguish an
+/// observed zero from a key that IOKit did not publish on the current machine.
+public enum PortHealthCounterField: String, CaseIterable, Codable, Sendable, Hashable {
+    case attachCount
+    case detachCount
+    case hardResetCount
+    case shortDetectCount
+    case i2cErrorCount
+    case dataRoleSwapCount
+    case dataRoleSwapFailureCount
+    case powerRoleSwapCount
+    case powerRoleSwapFailureCount
+    case vdoFailureCount
+    case fetEnableFailureCount
+    case fetStatus
+    case powerDeliveryState
+    case downstreamState
+}
+
 /// TPS6598x interrupt event types observed in PortControllerEvtBuffer.
 /// Codes from the TPS6598x Host Interface TRM and empirical traces.
 public enum PDEvent: Codable, Sendable, Equatable {

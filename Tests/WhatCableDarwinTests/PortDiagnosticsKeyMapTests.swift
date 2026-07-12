@@ -117,4 +117,16 @@ struct PortDiagnosticsKeyMapTests {
         // Watts join skips the ambiguous entry; positional fallback covers it.
         #expect(map[0] == "2/1")
     }
+
+    @Test("Counter availability distinguishes missing keys from observed zero")
+    func counterAvailabilityPreservesSourcePresence() {
+        let fields = PortDiagnosticsWatcher.availableHealthCounterFields(from: [
+            "PortControllerHardResetCount": 0,
+            "PortControllerShortDetectCount": 2,
+            "PortControllerPDst": 0,
+        ])
+
+        #expect(fields == [.hardResetCount, .shortDetectCount, .powerDeliveryState])
+        #expect(!fields.contains(.i2cErrorCount))
+    }
 }

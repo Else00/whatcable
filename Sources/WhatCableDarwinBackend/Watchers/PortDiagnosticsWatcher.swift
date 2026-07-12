@@ -7,6 +7,7 @@ public final class PortDiagnosticsWatcher: ObservableObject {
     public struct PortDiagnosticsSnapshot: Codable, Sendable, Equatable {
         public let timestamp: Date
         public let healthCounters: [String: PortHealthCounters]
+        public let availableHealthCounterFields: [String: Set<PortHealthCounterField>]
         public let contracts: [String: PDContract]
         public let eventTraces: [String: PDEventTrace]
     }
@@ -80,6 +81,7 @@ public final class PortDiagnosticsWatcher: ObservableObject {
         guard let dict = PowerTelemetryWatcher.appleSmartBatteryPropertiesForDiagnostics() else { return }
         let entries = wcArray(dict["PortControllerInfo"]).map(wcDictionary)
         var counters: [String: PortHealthCounters] = [:]
+        var counterAvailability: [String: Set<PortHealthCounterField>] = [:]
         var contracts: [String: PDContract] = [:]
         var traces: [String: PDEventTrace] = [:]
 
@@ -91,6 +93,7 @@ public final class PortDiagnosticsWatcher: ObservableObject {
         for (offset, entry) in entries.enumerated() {
             guard let key = keyMap[offset] else { continue }
             counters[key] = Self.healthCounters(from: entry)
+            counterAvailability[key] = Self.availableHealthCounterFields(from: entry)
             contracts[key] = Self.contract(from: entry)
             traces[key] = Self.eventTrace(from: entry)
         }
@@ -98,6 +101,7 @@ public final class PortDiagnosticsWatcher: ObservableObject {
         let snapshot = PortDiagnosticsSnapshot(
             timestamp: Date(),
             healthCounters: counters,
+            availableHealthCounterFields: counterAvailability,
             contracts: contracts,
             eventTraces: traces
         )
@@ -190,6 +194,28 @@ public final class PortDiagnosticsWatcher: ObservableObject {
             pdState: wcUInt8(dict["PortControllerPDst"]),
             dnState: wcUInt8(dict["PortControllerDnSt"])
         )
+    }
+
+    nonisolated static func availableHealthCounterFields(
+        from dict: [String: Any]
+    ) -> Set<PortHealthCounterField> {
+        let mappings: [(String, PortHealthCounterField)] = [
+            ("PortControllerAttachCount", .attachCount),
+            ("PortControllerDetachCount", .detachCount),
+            ("PortControllerHardResetCount", .hardResetCount),
+            ("PortControllerShortDetectCount", .shortDetectCount),
+            ("PortControllerI2cErrCount", .i2cErrorCount),
+            ("PortControllerDataRoleSwapCount", .dataRoleSwapCount),
+            ("PortControllerDataRoleSwapFailCount", .dataRoleSwapFailureCount),
+            ("PortControllerPwrRoleSwapCount", .powerRoleSwapCount),
+            ("PortControllerPwrRoleSwapFailCount", .powerRoleSwapFailureCount),
+            ("PortControllerVdoFailCount", .vdoFailureCount),
+            ("PortControllerInpFetEnFailCount", .fetEnableFailureCount),
+            ("PortControllerFetStatus", .fetStatus),
+            ("PortControllerPDst", .powerDeliveryState),
+            ("PortControllerDnSt", .downstreamState),
+        ]
+        return Set(mappings.compactMap { key, field in dict[key] == nil ? nil : field })
     }
 
     private static func eventTrace(from dict: [String: Any]) -> PDEventTrace {
